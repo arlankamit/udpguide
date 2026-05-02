@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Lab AI Guide - Enhanced</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg: #fdfdfc; --panel: #f7f5f0; --card: #ffffff;
+      --text: #2d2d2d; --muted: #6b7280; --accent: #2563eb;
+      --line: #e5e7eb; --green: #16a34a; --red: #dc2626;
+      --yellow: #facc15; --orange: #f97316;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 14px/1.5 system-ui, sans-serif; height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    header {
+      padding: 10px 16px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 12px; background: var(--panel);
+      position: sticky; top: 0; z-index: 5;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50% }
+    .ok { background: var(--green) } .err { background: var(--red) }
+    .stat { font-size: 11px; color: var(--muted); padding: 4px 8px; 
+            border: 1px solid var(--line); border-radius: 6px; background: white; }
+    main { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0 }
+    aside {
+      border-right: 1px solid var(--line); background: var(--panel);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .left-top {
+      padding: 12px; border-bottom: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    input[type="text"], textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+    }
+    button, .btn {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff6e6; color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    button:hover { border-color: var(--accent); background: #fff9cc; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .files { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px }
+    .file {
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--card); cursor: pointer;
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .file:hover { border-color: var(--accent) }
+    .file small { color: var(--muted) }
+    
+    section.right { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+    .tabs { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel) }
+    .tab { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; 
+           background: var(--card); cursor: pointer; font-size: 13px; }
+    .tab.active { border-color: var(--accent); background: #e0f2fe; }
+    
+    .chat { display: flex; flex-direction: column; min-width: 0; }
+    .chat-log { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px }
+    .msg {
+      padding: 12px; border: 1px solid var(--line); border-radius: 14px;
+      max-width: 900px; white-space: pre-wrap; background: var(--card);
+    }
+    .user { border-color: #fcd34d; background: #fff8e1 }
+    .assistant { border-color: #d97706; background: #fff6cc }
+    .faq-badge { display: inline-block; padding: 2px 8px; margin-left: 8px;
+                 background: var(--green); color: white; border-radius: 6px; font-size: 11px; }
+    .sources { margin-top: 6px; color: var(--muted); font-size: 12px }
+    .composer {
+      display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px;
+      border-top: 1px solid var(--line); background: var(--panel);
+    }
+    
+    .docview { display: grid; grid-template-rows: auto 1fr; }
+    .doc-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+                   border-bottom: 1px solid var(--line); background: var(--panel) }
+    .doc-title { font-weight: 600 }
+    .doc-content { padding: 16px; overflow: auto; background: var(--card); white-space: pre-wrap }
+    
+    .faq-view { padding: 16px; overflow: auto; background: var(--card); }
+    .faq-item { padding: 12px; margin-bottom: 12px; border: 1px solid var(--line);
+                border-radius: 10px; background: white; }
+    .faq-q { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .faq-a { color: var(--muted); }
+    .faq-cat { display: inline-block; padding: 2px 8px; margin-top: 6px;
+               background: var(--panel); border-radius: 6px; font-size: 11px; }
+    
+    .stats-view { padding: 16px; overflow: auto; background: var(--card); }
+    .stat-card { padding: 12px; margin-bottom: 12px; border: 1px solid var(--line);
+                 border-radius: 10px; background: white; }
+    .stat-card h3 { margin: 0 0 8px 0; font-size: 14px; color: var(--text); }
+    .stat-value { font-size: 20px; font-weight: 600; color: var(--accent); }
+    
+    .hidden { display: none !important }
+    .grow { flex: 1 }
+    .tiny { font-size: 12px; color: var(--muted) }
+    #docview { grid-row: 2 / 4; }
+    #faqview { grid-row: 2 / 4; }
+    #statsview { grid-row: 2 / 4; }
+    
+    .warning { padding: 10px 12px; background: #fef3c7; border: 1px solid var(--yellow);
+               border-radius: 10px; margin-bottom: 12px; font-size: 12px; }
+    .info { padding: 10px 12px; background: #dbeafe; border: 1px solid #3b82f6;
+            border-radius: 10px; margin-bottom: 12px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="hl-dot" class="dot err"></div>
+    <strong>Lab AI Guide v2.0</strong>
+    <span class="grow"></span>
+    <span class="stat" id="llm-stat" title="Состояние LLM">LLM: ...</span>
+    <span class="stat" id="avg-time" title="Среднее время ответа">⏱ ...</span>
+    <span class="tiny" id="model"></span>
+  </header>
+
+  <main>
+    <aside>
+      <div class="left-top">
+        <input id="filter" type="text" placeholder="Поиск по документам…" />
+        <button id="show-faq">📌 Часто задаваемые вопросы</button>
+        <button id="show-stats">📊 Статистика</button>
+      </div>
+      <div class="files" id="files"></div>
+    </aside>
+
+    <section class="right">
+      <div class="tabs">
+        <div id="tab-chat" class="tab active">Чат</div>
+        <div id="tab-doc" class="tab">Документ</div>
+        <div id="tab-faq" class="tab hidden">FAQ</div>
+        <div id="tab-stats" class="tab hidden">Статистика</div>
+      </div>
+
+      <!-- ЧАТ -->
+      <section class="chat" id="chat">
+        <div class="chat-log" id="log">
+          <div class="info">
+            <strong>Добро пожаловать!</strong> Я отвечаю только на вопросы по:<br>
+            • Инструкциям и нормативам (ГОСТ, ТР ТС)<br>
+            • Лабораторному оборудованию<br>
+            • Процедурам и методикам анализа<br>
+            • Технике безопасности
+          </div>
+        </div>
+      </section>
+
+      <div class="composer" id="composer">
+        <input id="question" type="text" placeholder="Задайте вопрос…" />
+        <button id="ask">Спросить</button>
+      </div>
+
+      <!-- ДОКУМЕНТ -->
+      <section class="docview hidden" id="docview">
+        <div class="doc-toolbar">
+          <button id="backToChat">← Назад к чату</button>
+          <span class="doc-title" id="docTitle"></span>
+          <span class="grow"></span>
+        </div>
+        <div class="doc-content" id="docContent">Выберите документ слева…</div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq-view hidden" id="faqview">
+        <h2 style="margin-top:0">Часто задаваемые вопросы</h2>
+        <div id="faq-list"></div>
+      </section>
+
+      <!-- СТАТИСТИКА -->
+      <section class="stats-view hidden" id="statsview">
+        <h2 style="margin-top:0">Статистика использования</h2>
+        <div id="stats-content"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const API = 'http://127.0.0.1:8000';
+    const TITLE_MAP = {};
+    
+    const el = (id) => document.getElementById(id);
+    const log = el('log'), filesWrap = el('files');
+    const chatPane = el('chat'), composer = el('composer');
+    const docPane = el('docview'), docTitle = el('docTitle'), docContent = el('docContent');
+    const faqPane = el('faqview'), faqList = el('faq-list');
+    const statsPane = el('statsview'), statsContent = el('stats-content');
+    const tabChat = el('tab-chat'), tabDoc = el('tab-doc'), tabFaq = el('tab-faq'), tabStats = el('tab-stats');
+
+    function addMsg(role, text, sources, fromFaq) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'user' : 'assistant');
+      
+      if (fromFaq) {
+        const badge = document.createElement('span');
+        badge.className = 'faq-badge';
+        badge.textContent = 'FAQ';
+        div.appendChild(badge);
+      }
+      
+      const textNode = document.createTextNode(text || '');
+      div.appendChild(textNode);
+      
+      if (sources && sources.length) {
+        const s = document.createElement('div');
+        s.className = 'sources';
+        const mapped = sources.map(src => TITLE_MAP[src] || src);
+        s.textContent = 'Источники: ' + mapped.join(', ');
+        div.appendChild(s);
+      }
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function showChat() {
+      [tabDoc, tabFaq, tabStats].forEach(t => t.classList.remove('active'));
+      tabChat.classList.add('active');
+      [docPane, faqPane, statsPane].forEach(p => p.classList.add('hidden'));
+      chatPane.classList.remove('hidden');
+      composer.classList.remove('hidden');
+    }
+
+    function showDoc() {
+      [tabChat, tabFaq, tabStats].forEach(t => t.classList.remove('active'));
+      tabDoc.classList.add('active');
+      [chatPane, faqPane, statsPane, composer].forEach(p => p.classList.add('hidden'));
+      docPane.classList.remove('hidden');
+    }
+
+    function showFaq() {
+      [tabChat, tabDoc, tabStats].forEach(t => t.classList.remove('active'));
+      tabFaq.classList.add('active').classList.remove('hidden');
+      [chatPane, docPane, statsPane, composer].forEach(p => p.classList.add('hidden'));
+      faqPane.classList.remove('hidden');
+    }
+
+    function showStats() {
+      [tabChat, tabDoc, tabFaq].forEach(t => t.classList.remove('active'));
+      tabStats.classList.add('active').classList.remove('hidden');
+      [chatPane, docPane, faqPane, composer].forEach(p => p.classList.add('hidden'));
+      statsPane.classList.remove('hidden');
+    }
+
+    async function health() {
+      try {
+        const r = await fetch(API + '/health');
+        const d = await r.json();
+        el('hl-dot').className = 'dot ' + (d.llm_healthy ? 'ok' : 'err');
+        el('llm-stat').textContent = `LLM: ${d.llm_healthy ? 'OK' : 'Ошибка'}`;
+        el('llm-stat').style.background = d.llm_healthy ? '#dcfce7' : '#fee2e2';
+        el('avg-time').textContent = `⏱ ${d.avg_response_time_ms}ms`;
+        el('model').textContent = d.llm_mode || '';
+      } catch {
+        el('hl-dot').className = 'dot err';
+        el('llm-stat').textContent = 'LLM: Offline';
+      }
+    }
+
+    async function loadFiles() {
+      const r = await fetch(API + '/files'); 
+      const arr = await r.json();
+      for (const f of arr) TITLE_MAP[f.name] = f.title || f.name;
+      
+      filesWrap.innerHTML = '';
+      const filter = el('filter').value.trim().toLowerCase();
+      
+      for (const f of arr.filter(x => !filter || (x.title || x.name).toLowerCase().includes(filter))) {
+        const item = document.createElement('div');
+        item.className = 'file';
+        const title = f.title || f.name;
+        item.innerHTML = `<span>${title}</span><small>${(f.size?.toLocaleString?.() || '')} B</small>`;
+        item.onclick = async () => {
+          try {
+            const rr = await fetch(API + '/doc?name=' + encodeURIComponent(f.name) + '&max_chars=2000000');
+            let t = await rr.text();
+            t = t.replace(/\r\n/g, '\n').replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')
+                 .replace(/\u0000/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+            docTitle.textContent = title;
+            docContent.textContent = t || '(пусто)';
+            showDoc();
+          } catch {
+            docTitle.textContent = title;
+            docContent.textContent = 'Ошибка загрузки';
+            showDoc();
+          }
+        };
+        filesWrap.appendChild(item);
+      }
+    }
+
+    async function loadFaq() {
+      try {
+        const r = await fetch(API + '/faq');
+        const data = await r.json();
+        faqList.innerHTML = '';
+        
+        for (const entry of data.entries) {
+          const item = document.createElement('div');
+          item.className = 'faq-item';
+          item.innerHTML = `
+            <div class="faq-q">❓ ${entry.question}</div>
+            <div class="faq-a">${entry.answer}</div>
+            <span class="faq-cat">${entry.category}</span>
+          `;
+          item.onclick = () => {
+            el('question').value = entry.question;
+            showChat();
+          };
+          faqList.appendChild(item);
+        }
+      } catch (e) {
+        faqList.innerHTML = '<p>Ошибка загрузки FAQ</p>';
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const r = await fetch(API + '/stats?days=7');
+        const data = await r.json();
+        
+        statsContent.innerHTML = `
+          <div class="stat-card">
+            <h3>Общая статистика (7 дней)</h3>
+            <div class="stat-value">${data.total_queries}</div>
+            <div class="tiny">Всего запросов</div>
+          </div>
+          <div class="stat-card">
+            <h3>Успешность</h3>
+            <div class="stat-value">${data.success_rate}</div>
+            <div class="tiny">Успешных ответов</div>
+          </div>
+          <div class="stat-card">
+            <h3>FAQ Hit Rate</h3>
+            <div class="stat-value">${data.faq_hit_rate}</div>
+            <div class="tiny">Ответов из FAQ</div>
+          </div>
+          <div class="stat-card">
+            <h3>Среднее время ответа</h3>
+            <div class="stat-value">${data.avg_response_time_ms}ms</div>
+          </div>
+          <div class="stat-card">
+            <h3>Популярные категории</h3>
+            ${Object.entries(data.categories).map(([k,v]) => `<div>${k}: ${v}</div>`).join('')}
+          </div>
+        `;
+      } catch (e) {
+        statsContent.innerHTML = '<p>Ошибка загрузки статистики</p>';
+      }
+    }
+
+    async function ask(q) {
+      addMsg('user', q);
+      el('ask').disabled = true;
+      el('ask').textContent = 'Обработка...';
+      
+      try {
+        const r = await fetch(API + '/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        const data = await r.json();
+        
+        if (!r.ok) {
+          addMsg('assistant', data.error || data.answer || 'Ошибка запроса');
+          return;
+        }
+        
+        addMsg('assistant', data.answer, data.sources, data.from_faq);
+      } catch {
+        addMsg('assistant', 'Сеть/сервер недоступен');
+      } finally {
+        el('ask').disabled = false;
+        el('ask').textContent = 'Спросить';
+      }
+    }
+
+    el('ask').onclick = () => {
+      const q = el('question').value.trim();
+      if (q) { el('question').value = ''; ask(q); }
+    };
+    el('question').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('ask').click(); });
+    el('filter').addEventListener('input', loadFiles);
+    el('backToChat').addEventListener('click', showChat);
+    el('show-faq').addEventListener('click', () => { loadFaq(); showFaq(); });
+    el('show-stats').addEventListener('click', () => { loadStats(); showStats(); });
+    
+    tabChat.addEventListener('click', showChat);
+    tabDoc.addEventListener('click', showDoc);
+    tabFaq.addEventListener('click', showFaq);
+    tabStats.addEventListener('click', showStats);
+
+    (async function init() {
+      await health();
+      await loadFiles();
+      showChat();
+      setInterval(health, 30000); // обновление статуса каждые 30 сек
+    })();
+  </script>
+</body>
+</html>
